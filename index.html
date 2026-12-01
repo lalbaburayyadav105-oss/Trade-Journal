@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--m);text-
 #auth .sw2{text-align:center;color:var(--m);margin-top:14px;font-size:13px}#auth .sw2 a{color:var(--g);cursor:pointer;font-weight:600}
 #auth .nt{text-align:center;color:var(--m);font-size:11px;margin-top:10px}
 </style></head><body>
-<aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="fi" type="file" accept="image/*" multiple hidden>
+<aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="btimp" type="file" accept=".csv,.json,text/csv,application/json" hidden><input id="fi" type="file" accept="image/*" multiple hidden>
 <div id="auth"><div class="box">
 <div class="brand">📈 TradeJournal</div><div class="sub" id="a-sub">Welcome back. Log in to continue.</div>
 <div class="tabs"><button data-a="tin" id="a-tin" class="on">Log in</button><button data-a="tup" id="a-tup">Sign up</button></div>
@@ -81,7 +81,7 @@ const saveLocal=()=>dbp.then(db=>{const tx=db.transaction('s','readwrite');tx.ob
 let sb,user,SM='',T,busy;const save=()=>{saveLocal();clearTimeout(T);T=setTimeout(sync,2500)};
 async function load(){let v,m;try{const db=await dbp;v=await new Promise(r=>{const q=db.transaction('s').objectStore('s').get('S');q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch{}
 if(!v)try{v=JSON.parse(localStorage.tj);m=1}catch{}
-S=v||{};S.trades??=[];S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};navigator.storage?.persist?.();if(m)save()}
+S=v||{};S.trades??=[];S.backtests??=[];S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};navigator.storage?.persist?.();if(m)save()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f=(n,d=2)=>isFinite(n)?(+n).toFixed(d):'0',money=n=>(n<0?'-':'')+S.set.cur+Math.abs(n).toFixed(2),cls=n=>n>0?'g':n<0?'r':'',pfv=n=>n===Infinity?'∞':f(n);
@@ -167,10 +167,65 @@ const bk=t=>ps(t)<5?'Low (<5)':ps(t)<=7?'Mid (5–7)':'High (>7)',pr=grp(s.a,bk)
 return head('Analytics','Deep dive into your trading performance')+`<div class=grid>${[k('Win rate',f(s.wr,1)+'%'),k('Profit factor',pfv(s.pf)),k('Expectancy',money(s.ex),cls(s.ex)),k('Avg R multiple',f(s.aR)+'R'),k('Avg win',money(s.aw),'g'),k('Avg loss',money(s.al),'r'),k('Max drawdown',money(-s.dd),'r'),k('Total P/L',money(s.pl),cls(s.pl)),k('Best day',money(Math.max(...days.map(d=>d[1]))),'g'),k('Worst day',money(Math.min(...days.map(d=>d[1]))),'r')].join('')}</div><div class="grid g2">`+card('By asset',b(t=>t.asset))+card('By strategy',b(t=>t.strat||'–'))+card('By session',b(t=>t.sess))+card('By weekday',b(t=>DN[new Date(t.date+'T00:00').getDay()],wd))+card('Long vs Short',b(t=>t.dir))+card('Monthly',b(t=>t.date.slice(0,7)))+card('Psychology score vs performance',tbl(['Psych score','Trades','Win rate','P/L'],pr))+card('Plan discipline vs performance',tbl(['Group','Trades','Win rate','P/L'],fo))+`</div>`}
 function psy(){const a=S.trades;if(!a.length)return head('Psychology','')+empty();const av=x=>f(a.reduce((s,t)=>s+ +t[x],0)/a.length,1),em=grp(a.filter(t=>t.eb),t=>t.eb.trim().toLowerCase()).map(([n,v])=>{const z=st(v);return`<tr><td>${esc(n)}</td><td>${z.n}</td><td>${f(z.wr,0)}%</td><td class="${cls(z.pl)}">${money(z.pl)}</td></tr>`});
 return head('Psychology','How your mindset connects to your results')+`<div class=grid>${k('Avg confidence',av('conf'))}${k('Avg discipline',av('disc'))}${k('Avg fear',av('fear'))}${k('Avg greed',av('greed'))}${k('Avg psych score',f(a.reduce((s,t)=>s+ps(t),0)/a.length,1))}</div><div class="grid g2">`+card('Rule-break flags (trades)',bars(FL.map(([x,l])=>[l,a.filter(t=>t[x]).length]).map(([l,n])=>[l,n]).map(x=>[x[0],x[1]])).replace(/var\(--r\)/g,'var(--g)'))+card('Emotion before trade → results',em.length?tbl(['Emotion','Trades','Win rate','P/L'],em):'<p class=m>Fill “Emotion before” on trades to see patterns.</p>')+`</div>`+card('Recent psychology entries',tbl(['Date','Asset','Before','During','After','Score','Result'],sorted(a).reverse().slice(0,15).map(t=>`<tr class=cl data-go="trade/${t.id}"><td>${t.date}</td><td>${esc(t.asset)}</td><td>${esc(t.eb)}</td><td>${esc(t.ed)}</td><td>${esc(t.ea)}</td><td>${f(ps(t),1)}</td><td><span class="pill ${t.res}">${t.res}</span></td></tr>`)))}
+
+/* ---------- independent backtesting journal ---------- */
+function backtest(id){
+  const t=id&&id!='new'?S.backtests.find(x=>x.id==id):null;
+  if(id&&id!='new'&&!t)return head('Backtest not found','');
+  const edit=!!t;
+  const F=(k,l,ty='text',v='',o)=>field(k,l,ty,v,o);
+  const list=[...S.backtests].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const wins=list.filter(x=>x.outcome=='Win'),losses=list.filter(x=>x.outcome=='SL'),be=list.filter(x=>x.outcome=='BE');
+  const totalR=list.reduce((n,x)=>n+(+x.resultR||0),0);
+  const avgR=list.length?totalR/list.length:0;
+  const winRate=list.length?wins.length/list.length*100:0;
+  const rows=list.map(x=>`<tr>
+    <td>${esc(x.date)}</td><td><b>${esc(x.asset)}</b></td>
+    <td class="${x.dir=='Long'?'g':'r'}">${esc(x.dir)}</td>
+    <td>${esc(x.strat||'—')}</td><td>${x.outcome=='Win'?'+'+f(x.rr)+'R':x.outcome=='SL'?'-1R':'0R'}</td>
+    <td><span class="pill ${x.outcome=='Win'?'Win':x.outcome=='SL'?'Loss':''}">${x.outcome=='SL'?'Stop loss':x.outcome=='BE'?'Breakeven':'Target hit'}</span></td>
+    <td><button data-go="bt/${x.id}">Edit</button> <button class=dng data-x=btDel data-id="${x.id}">Delete</button></td>
+  </tr>`).join('');
+  if(edit||id=='new'){
+    const v=t||{date:today(),market:'Forex',dir:'Long',outcome:'Win',rr:2,asset:'',strat:'',notes:''};
+    return head(edit?'Edit backtest':'Add backtest','Record only the R multiple and outcome — no entry, exit or lot size.')
+      +`<form id="bf" data-id="${edit?t.id:''}">`
+      +card('Trade details',`<div class=grid>
+        ${F('date','Date','date',v.date,'required')}
+        ${F('asset','Asset / pair','text',v.asset,'required placeholder="XAUUSD"')}
+        ${F('market','Market','sel',v.market||'Forex',MK)}
+        ${F('dir','Direction','sel',v.dir||'Long',['Long','Short'])}
+        ${F('strat','Setup / strategy','text',v.strat||'')}
+        ${F('outcome','Trade outcome','sel',v.outcome||'Win',[ 'Win','SL','BE'])}
+        ${F('rr','RR achieved (example: 2 for 1:2)','number',v.rr??2,'min=0 step=0.1')}
+      </div><p class=m>Choose Win and enter the R:R you achieved. Stop loss is automatically recorded as −1R; breakeven is 0R.</p>`)
+      +card('Review notes',F('notes','What happened / what did I learn?','area',v.notes||''))
+      +`<button class=pri>Save backtest</button> <button type=button data-go=bt>Cancel</button></form>`;
+  }
+  return head('Backtesting Journal','A separate journal for historical testing — only R:R and trade outcome.','<button data-x=btImport>Upload file</button> <button class=pri data-go="bt/new">+ Add backtest</button>')
+    +`<div class=grid>${k('Total tests',list.length)}${k('Win rate',f(winRate,1)+'%')}${k('Wins',wins.length,'g')}${k('Stop losses',losses.length,'r')}${k('Breakeven',be.length)}${k('Total R',f(totalR)+'R',cls(totalR))}${k('Average R / trade',f(avgR)+'R',cls(avgR))}${k('Average winning RR',wins.length?'1:'+f(wins.reduce((n,x)=>n+(+x.rr||0),0)/wins.length):'—')}</div>`
+    +card('Import backtesting file',`<p class=m>Upload a CSV exported from a spreadsheet or backtesting platform, or a JSON file containing backtests. Expected columns include date, asset/pair, direction, outcome (Win/SL/BE), achieved RR, setup and notes. Entry price, exit price and lot size are not needed.</p><button data-x=btImport>Choose CSV / JSON file</button>`)+card('Backtest history',list.length?`<div class=tw><table><tr><th>Date</th><th>Asset</th><th>Side</th><th>Setup</th><th>Result</th><th>Outcome</th><th></th></tr>${rows}</table></div>`:'<p class=m>No backtests yet. Add your first historical trade to start tracking your R results.</p>');
+}
+
 function strat(id){if(id){const s=id=='new'?{}:S.strats.find(x=>x.id==id);if(!s)return head('Not found','');IM=[...(s.imgs||[])];CAT=CATS;return head(id=='new'?'New strategy':'Edit strategy','')+`<form id=sf data-id="${id=='new'?'':id}">`+card('',`<div class="grid g2">${SF.map(([a,b,c])=>field(a,b,c,s[a])).join('')}</div>`)+uploader('Example screenshots')+`<button class=pri>Save</button> <button type=button data-go=strat>Cancel</button></form>`}
 return head('Strategy library','Define your setups and see how each performs','<button class=pri data-go="strat/new">+ New strategy</button>')+(S.strats.length?S.strats.map(s=>{const z=st(S.trades.filter(t=>t.strat.toLowerCase()==s.name.toLowerCase()));return card(esc(s.name),`<p class=m>${esc(s.desc)}</p><div class=grid>${k('Trades',z.n)}${k('Win rate',f(z.wr,0)+'%')}${k('Total P/L',money(z.pl),cls(z.pl))}${k('Avg R:R','1:'+f(z.rr))}${k('Profit factor',pfv(z.pf))}</div><p>${SF.slice(2).filter(([a])=>s[a]).map(([a,b])=>`<b>${b}:</b> ${esc(s[a])}<br>`).join('')}</p><div class=row style="justify-content:flex-start">${(s.imgs||[]).map(m=>`<img class="th big" src="${m.src}">`).join('')}</div><p><button data-go="strat/${s.id}">Edit</button> <button class=dng data-x=dels data-id=${s.id}>Delete</button></p>`)}).join(''):card('No strategies yet','<p class=m>Create your first strategy.</p>'))}
 function plan(){return head('Trading plan','Your personal rules — edit and save anytime')+`<form id=pf>`+PL.map(([t,fs])=>card(t,`<div class="grid g2">${fs.map(([a,b])=>field(a,b,'area',S.plan[a])).join('')}</div>`)).join('')+`<button class=pri>Save plan</button></form>`}
 function lesManual(){return head('My own journal notes','Write your own daily, weekly or monthly notes')+`<form id=lf>`+card('New entry',`<div class="grid g2">${field('type','Type','sel','Daily',['Daily','Weekly','Monthly'])}${LF.map(([a,b])=>field(a,b,'area')).join('')}</div><br><button class=pri>Add entry</button>`)+`</form>`+[...S.les].reverse().map(l=>card(`${l.type} review · ${l.date}`,LF.filter(([a])=>l[a]).map(([a,b])=>`<p><b>${b}</b><br><span style="white-space:pre-wrap">${esc(l[a])}</span></p>`).join('')+`<a class=dng data-x=dell data-id=${l.id}>Delete</a>`)).join('')}
+function parseCSV(text){
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&q&&n==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}
+  row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;
+}
+function importBacktests(text,name){
+  let items=[];
+  if(name.toLowerCase().endsWith('.json')){const j=JSON.parse(text);items=Array.isArray(j)?j:(j.backtests||[])}
+  else {const rows=parseCSV(text);if(rows.length<2)throw Error('The CSV file has no data rows.');const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const headers=rows[0].map(norm);const col=(...names)=>headers.findIndex(h=>names.includes(h));const ix={date:col('date','tradedate','datetime'),asset:col('asset','pair','symbol','instrument','market'),dir:col('direction','side','type'),outcome:col('outcome','result','status'),rr:col('rr','achievedrr','rrachieved','rmultiple','result r','profitr'),strat:col('setup','strategy','strat'),notes:col('notes','review','comment','comments')};
+    if(ix.asset<0||ix.outcome<0)throw Error('Could not find required CSV columns. Include Asset/Pair and Outcome.');
+    items=rows.slice(1).map(r=>Object.fromEntries(Object.entries(ix).filter(([,i])=>i>=0).map(([k,i])=>[k,r[i]||''])));
+  }
+  let added=0;for(const raw of items){if(!raw||!raw.asset)continue;const outcome=String(raw.outcome||raw.result||'').trim().toLowerCase();const oc=/^(sl|loss|stop ?loss|stopped out)$/.test(outcome)?'SL':/^(be|breakeven|break even|flat)$/.test(outcome)?'BE':/^(win|won|target|profit)$/.test(outcome)?'Win':'';if(!oc)continue;const rr=oc==='Win'?Number(String(raw.rr??raw.achievedRR??raw.resultR??'').replace(/[rR]/g,'').replace(',','.')):0;if(oc==='Win'&&(!Number.isFinite(rr)||rr<=0))continue;const resultR=oc==='Win'?rr:oc==='SL'?-1:0;S.backtests.push({id:uid(),date:String(raw.date||today()).slice(0,10),asset:String(raw.asset).trim().toUpperCase(),market:raw.market||'Forex',dir:/short|sell/i.test(String(raw.dir||raw.direction||''))?'Short':'Long',strat:String(raw.strat||raw.setup||raw.strategy||''),outcome:oc,rr,resultR,notes:String(raw.notes||raw.review||'')});added++}
+  if(!added)throw Error('No valid backtests found. Check that each row has an asset, outcome (Win/SL/BE), and an achieved RR for wins.');save();go();alert(`Imported ${added} backtest${added===1?'':'s'}.`);
+}
 let LP={m:'week',o:0};const ld=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}`;
 function les(){const n=new Date();let a,b,lb;
 if(LP.m=='week'){a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7+LP.o*7);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6);lb=a.toLocaleDateString()+' – '+b.toLocaleDateString()}
@@ -210,12 +265,12 @@ function edgee(id){const p=id=='new'?{}:S.plans.find(x=>x.id==id);if(!p)return h
 return head(id=='new'?'New plan':'Edit plan','One item per line. Each line becomes a checklist item.')+`<form id=ef data-id="${id=='new'?'':id}">`+card('',`<div class="grid g2">${field('name','Plan name','text',p.name,'required')}${field('type','Plan type (e.g. Liquidity sweep)','text',p.type)}${field('color','Plan colour','sel',p.color||'Red',['Red','Yellow','Green','Purple'])}</div>`)+card('Checklists & rules',`<div class="grid g2">${field('charting','Charting process','area',L(p.charting),6)}${field('entry','Entry criteria','area',L(p.entry),6)}${field('exit','Exit criteria','area',L(p.exit),6)}${field('mgmt','Trade management rules','area',p.mgmt)}${field('notes','Trading notes','area',p.notes)}</div>`)+card('Risk controls',`<div class=grid>${field('rn','Max trades per day','number',R.n)}${field('rl','Max daily loss','number',R.loss)}${field('rp','Max daily profit','number',R.profit)}${field('rr','Risk per trade %','number',R.pct,'step=any')}${field('rf','Trading window from','time',R.from)}${field('rt','to','time',R.to)}</div>`)+uploader('Entry models (setup screenshot & examples)')+`<button class=pri>Save plan</button> <button type=button data-go="edge${id=='new'?'':'/'+id}">Cancel</button></form>`}
 function set(){return head('Settings','Appearance, currency, backup')+card('Preferences',`<div class=grid><label class=f><span>Theme</span><select data-s=theme><option value=dark ${S.set.theme=='dark'?'selected':''}>Dark</option><option value=light ${S.set.theme=='light'?'selected':''}>Light</option></select></label><label class=f><span>Currency symbol</span><input data-s=cur value="${esc(S.set.cur)}" maxlength=3></label><label class=f><span>Default account balance</span><input data-s=bal type=number value="${S.set.bal}"></label></div>`)+cloud()+card('Your data (stored in this browser)',`<p class=m>Data lives in this browser only. Export a backup regularly.</p><button data-x=recalc>Recalculate all trades (auto multiplier)</button> <button class=pri data-x=exp>Export backup</button> <button data-x=imp>Import backup</button> <button class=dng data-x=wipe>Delete all data</button>`)}
 /* ---------- cloud sync (Supabase) ---------- */
-const LK={t:'trades',s:'strats',l:'les'},pObj=()=>({id:'plan',plan:S.plan,set:{cur:S.set.cur,bal:S.set.bal}});
+const LK={t:'trades',b:'backtests',s:'strats',l:'les'},pObj=()=>({id:'plan',plan:S.plan,set:{cur:S.set.cur,bal:S.set.bal}});
 const h=o=>{const j=JSON.stringify(o);let a=5381;for(let i=0;i<j.length;i++)a=(a*33^j.charCodeAt(i))|0;return a+':'+j.length};
 const msg=t=>{SM=t;const e=$('#sm');if(e)e.textContent=t};
 async function cloudInit(){if(!SB_URL||!window.supabase)return;sb=supabase.createClient(SB_URL,SB_KEY);user=(await sb.auth.getSession()).data.session?.user||null;if(user)sync()}
 async function sync(){if(!sb||!user||busy)return;busy=1;try{msg('Syncing…');S.meta??={};const now=Date.now(),loc={};
-[...S.trades.map(o=>['t',o]),...S.strats.map(o=>['s',o]),...S.les.map(o=>['l',o]),['p',pObj()]].forEach(([k,o])=>{loc[o.id]=[k,o];const m=S.meta[o.id]??={};const x=h(o);if(m.h!=x){m.h=x;m.u=now;m.d=0}});
+[...S.trades.map(o=>['t',o]),...S.backtests.map(o=>['b',o]),...S.strats.map(o=>['s',o]),...S.les.map(o=>['l',o]),['p',pObj()]].forEach(([k,o])=>{loc[o.id]=[k,o];const m=S.meta[o.id]??={};const x=h(o);if(m.h!=x){m.h=x;m.u=now;m.d=0}});
 for(const id in S.meta)if(!loc[id]&&!S.meta[id].d)S.meta[id]={h:'',u:now,d:1};
 let rem=[];for(let p=0;;p++){const{data,error}=await sb.from('recs').select('id,kind,u,deleted').range(p*1000,p*1000+999);if(error)throw error;rem.push(...data);if(data.length<1000)break}
 const rm={};rem.forEach(r=>rm[r.id]=r);
@@ -228,9 +283,9 @@ saveLocal();msg('Synced '+new Date().toLocaleTimeString());if(ch&&!$('#tf,#sf,#l
 const cloud=()=>card('Cloud sync (phone + PC)',!SB_URL?'<p class=m>Not set up. Paste your Supabase URL and key at the top of index.html.</p>':user?`<p>Signed in as <b>${esc(user.email)}</b> · <span class=m id=sm>${esc(SM)}</span></p><button class=pri data-x=sync>Sync now</button> <button data-x=lo>Log out</button>`:`<div class=grid><input id=em type=email placeholder=Email><input id=pw type=password placeholder="Password (min 6 characters)"></div><br><button class=pri data-x=li>Log in</button> <button data-x=su>Sign up</button>`);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 /* ---------- app ---------- */
-const NAV=[['dash','Dashboard'],['add','Add Trade'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['strat','Strategy Library'],['les','Lessons'],['set','Settings']];
+const NAV=[['dash','Dashboard'],['add','Add Trade'],['bt','Backtesting'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['strat','Strategy Library'],['les','Lessons'],['set','Settings']];
 $('#nav').innerHTML='<div class=lg>📈 TradeJournal</div>'+NAV.map(([p,l])=>`<a data-p=${p} data-go=${p}>${l}</a>`).join('')+'<a data-x=theme style="margin-top:auto">◐ Dark / Light</a>';
-function go(){const[p='dash',id]=location.hash.slice(2).split('/'),V={dash,add:()=>add(id),hist,cal,ana,psy,strat:()=>strat(id),plan,les,set,trade:()=>trade(id),edge:()=>edge(id),edgee:()=>edgee(id)};document.documentElement.dataset.t=S.set.theme;S.plans??=[];S.pre??={items:PRE0,chk:{}};
+function go(){const[p='dash',id]=location.hash.slice(2).split('/'),V={dash,add:()=>add(id),bt:()=>backtest(id),hist,cal,ana,psy,strat:()=>strat(id),plan,les,set,trade:()=>trade(id),edge:()=>edge(id),edgee:()=>edgee(id)};document.documentElement.dataset.t=S.set.theme;S.plans??=[];S.pre??={items:PRE0,chk:{}};
 $('#v').innerHTML=(V[p]||dash)();document.querySelectorAll('aside a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p==(p=='trade'?'hist':p=='edgee'?'edge':p)));$('#nav').classList.remove('o');scrollTo(0,0)}
 addEventListener('hashchange',go);
 document.addEventListener('click',e=>{if(e.target.closest('#dz'))return $('#fi').click();if(e.target.matches('img.th')){$('#lb img').src=e.target.src;$('#lb').style.display='grid';return}
@@ -239,6 +294,7 @@ const del=(m,fn)=>{if(confirm(m)){fn();save();go()}};
 ({menu:()=>$('#nav').classList.toggle('o'),lb:()=>$('#lb').style.display='none',
 theme:()=>{S.set.theme=S.set.theme=='dark'?'light':'dark';save();go()},
 edit:()=>location.hash='#/add/'+d.id,
+btDel:()=>del('Delete this backtest?',()=>{S.backtests=S.backtests.filter(t=>t.id!=d.id);location.hash='#/bt'}),
 del:()=>del('Delete this trade?',()=>{S.trades=S.trades.filter(t=>t.id!=d.id);location.hash='#/hist'}),
 dels:()=>del('Delete this strategy?',()=>S.strats=S.strats.filter(t=>t.id!=d.id)),
 dell:()=>del('Delete this entry?',()=>S.les=S.les.filter(t=>t.id!=d.id)),
@@ -246,6 +302,7 @@ rmimg:()=>{IM.splice(d.i,1);$('#th').innerHTML=thumbs()},
 day:()=>{cs=d.d;go()},cm:()=>{cm=new Date(cm.getFullYear(),cm.getMonth()+ +d.n,1);go()},
 exp:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='tradejournal-backup-'+today()+'.json';a.click()},
 imp:()=>$('#imp').click(),
+btImport:()=>$('#btimp').click(),
 sync:()=>sync(),lo:async()=>{await sb.auth.signOut();user=null;go()},
 li:async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error)return alert(error.message);user=(await sb.auth.getUser()).data.user;go();sync()},
 su:async()=>{const{data,error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value});if(error)return alert(error.message);if(!data.session)return alert('Check your email to confirm your account, then log in.');user=data.user;go();sync()},
@@ -257,7 +314,7 @@ act:()=>{S.plans.forEach(q=>q.act=q.id==d.id?!q.act:false);save();keep()},
 dup:()=>{const c=JSON.parse(JSON.stringify(tgt(d.id)));c.id=uid();c.name+=' (copy)';c.act=false;c.chk={};S.plans.push(c);save();location.hash='#/edge/'+c.id},
 delp:()=>del('Delete this plan?',()=>{S.plans=S.plans.filter(q=>q.id!=d.id);location.hash='#/edge'}),
 recalc:()=>del('Recalculate every trade with automatic multipliers?',()=>S.trades=S.trades.map(t=>{t.mult='';if(CRY.test(String(t.asset).toUpperCase()))t.market='Crypto';return{...t,...calc(t)}})),
-wipe:()=>del('Delete ALL journal data? If cloud sync is on, it will also be deleted from the cloud. This cannot be undone.',()=>{S={trades:[],strats:[],plan:{},les:[],set:S.set}})}[d.x]||(()=>{}))()});
+wipe:()=>del('Delete ALL journal data? If cloud sync is on, it will also be deleted from the cloud. This cannot be undone.',()=>{S={trades:[],backtests:[],strats:[],plan:{},les:[],set:S.set}})}[d.x]||(()=>{}))()});
 document.addEventListener('input',e=>{const t=e.target;if(t.type=='range')t.closest('label').querySelector('b').textContent=t.value;
 if(t.closest('#tf')&&t.type!='range')$('#lc').innerHTML=lcH(rd(t.form));
 if(t.dataset.h!=null){H[t.dataset.h]=t.value;$('#tb').innerHTML=ttable(hfil(),1)}
@@ -265,12 +322,23 @@ if(t.dataset.s){S.set[t.dataset.s]=t.value;save();if(t.dataset.s=='theme')go()}}
 document.addEventListener('paste',e=>{if(!$('#dz'))return;const fs=[...e.clipboardData.files].filter(x=>x.type.startsWith('image/'));if(fs.length){e.preventDefault();addFiles(fs)}});
 document.addEventListener('change',async e=>{if(e.target.name=='planId'){const q=S.plans.find(x=>x.id==e.target.value);$('#pcl').innerHTML=q?PS(q,q.chk||{}):''}
 if(e.target.dataset.c!=null)IM[+e.target.dataset.c].cat=e.target.value;if(e.target.id=='fi'){await addFiles(e.target.files);e.target.value=''}
-if(e.target.id=='imp'){try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};save();go()}catch{alert('Invalid backup file')}}});
+if(e.target.id=='btimp'){try{const fl=e.target.files[0];if(fl)importBacktests(await fl.text(),fl.name)}catch(err){alert(err.message||'Could not import backtesting file')}e.target.value=''}
+if(e.target.id=='imp'){try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;S.backtests??=[];S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};save();go()}catch{alert('Invalid backup file')}}});
 document.addEventListener('dragover',e=>{if(e.target.closest('#dz')){e.preventDefault();$('#dz').classList.add('ov')}});
 document.addEventListener('dragleave',e=>{if(e.target.closest('#dz'))$('#dz').classList.remove('ov')});
 document.addEventListener('drop',e=>{if(e.target.closest('#dz')){e.preventDefault();$('#dz').classList.remove('ov');addFiles(e.dataTransfer.files)}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,o=rd(fm),id=fm.dataset.id;
-if(fm.id=='tf'){if(!o.date||!o.asset.trim()||!(+o.entry)||!(+o.exit)||!(+o.size)||!(+o.sl))return alert('Please fill date, asset, entry, exit, position size and stop loss.');
+if(fm.id=='bf'){
+  if(!o.date||!o.asset.trim())return alert('Please fill date and asset.');
+  const outcome=o.outcome;
+  if(outcome=='Win'&&(!(+o.rr)||+o.rr<=0))return alert('Enter the RR achieved for a winning trade.');
+  o.rr=outcome=='Win'?+o.rr:0;
+  const resultR=outcome=='Win'?o.rr:outcome=='SL'?-1:0;
+  const item={...(S.backtests.find(x=>x.id==id)||{id:uid()}),...o,asset:o.asset.trim().toUpperCase(),resultR};
+  S.backtests=S.backtests.filter(x=>x.id!=item.id).concat(item);
+  save();location.hash='#/bt';
+}
+else if(fm.id=='tf'){if(!o.date||!o.asset.trim()||!(+o.entry)||!(+o.exit)||!(+o.size)||!(+o.sl))return alert('Please fill date, asset, entry, exit, position size and stop loss.');
 const pl=S.plans.find(x=>x.id==o.planId),pcs={};Object.keys(o).filter(k=>k.startsWith('pc_')).forEach(k=>{pcs[k.slice(3)]=o[k];delete o[k]});
 let pt=0,pc=0,pm=[];if(pl)[['c',pl.charting],['e',pl.entry],['x',pl.exit]].forEach(([k,a])=>(a||[]).forEach((x,i)=>{pt++;pcs[k+i]?pc++:pm.push(x)}));
 o.mistakes=(o.mistakes||'').split('\n').filter(l=>!l.startsWith('Skipped rule:')).concat(pm.map(x=>'Skipped rule: '+x)).join('\n').trim();
