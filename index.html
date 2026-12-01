@@ -41,8 +41,35 @@ table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--m);text-
 .edp .fr{background:#fff;border:1px solid var(--epb);border-radius:10px;padding:6px;margin-top:4px}.edp .fr img.th{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;display:block}
 .edp .two{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
 @media(max-width:1100px){.edp .two{grid-template-columns:1fr}}
+
+/* ===== AUTH PAGE (added) ===== */
+#auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+#auth .box{width:100%;max-width:400px;background:var(--c);border:1px solid var(--b);border-radius:16px;padding:28px 24px}
+#auth .brand{font-weight:700;font-size:20px;text-align:center;margin-bottom:4px}
+#auth .sub{text-align:center;color:var(--m);margin-bottom:18px}
+#auth .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--i);padding:4px;border-radius:10px;margin-bottom:16px}
+#auth .tabs button{width:100%;border:0;background:transparent;color:var(--m);font-weight:600}
+#auth .tabs button.on{background:var(--c);color:var(--g);box-shadow:0 1px 3px #0002}
+#auth label.f{margin-bottom:12px}
+#auth .pw{position:relative}#auth .pw input{padding-right:56px}
+#auth .pw button{position:absolute;right:4px;top:4px;bottom:4px;padding:0 10px;border:0;background:transparent;color:var(--m);font-size:12px}
+#auth .go{width:100%;padding:11px;margin-top:4px}
+#auth .err{color:var(--r);font-size:13px;min-height:18px;margin:2px 0 6px}
+#auth .sw2{text-align:center;color:var(--m);margin-top:14px;font-size:13px}#auth .sw2 a{color:var(--g);cursor:pointer;font-weight:600}
+#auth .nt{text-align:center;color:var(--m);font-size:11px;margin-top:10px}
 </style></head><body>
 <aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="fi" type="file" accept="image/*" multiple hidden>
+<div id="auth"><div class="box">
+<div class="brand">📈 TradeJournal</div><div class="sub" id="a-sub">Welcome back. Log in to continue.</div>
+<div class="tabs"><button data-a="tin" id="a-tin" class="on">Log in</button><button data-a="tup" id="a-tup">Sign up</button></div>
+<label class="f"><span id="a-idl">Login ID / Email</span><input id="a-id" autocomplete="username" placeholder="you@example.com"></label>
+<label class="f"><span>Password</span><div class="pw"><input id="a-pw" type="password" autocomplete="current-password" placeholder="Password"><button type="button" data-a="eye">Show</button></div></label>
+<label class="f" id="a-cf" style="display:none"><span>Confirm password</span><input id="a-pw2" type="password" autocomplete="new-password" placeholder="Repeat password"></label>
+<div class="err" id="a-err"></div>
+<button class="pri go" data-a="ok" id="a-ok">Log in</button>
+<div class="sw2" id="a-sw">No account? <a data-a="tup">Sign up</a></div>
+<div class="nt" id="a-nt"></div>
+</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ===== CLOUD SYNC: paste your Supabase values between the quotes (leave empty to use this browser only) =====
@@ -201,7 +228,7 @@ saveLocal();msg('Synced '+new Date().toLocaleTimeString());if(ch&&!$('#tf,#sf,#l
 const cloud=()=>card('Cloud sync (phone + PC)',!SB_URL?'<p class=m>Not set up. Paste your Supabase URL and key at the top of index.html.</p>':user?`<p>Signed in as <b>${esc(user.email)}</b> · <span class=m id=sm>${esc(SM)}</span></p><button class=pri data-x=sync>Sync now</button> <button data-x=lo>Log out</button>`:`<div class=grid><input id=em type=email placeholder=Email><input id=pw type=password placeholder="Password (min 6 characters)"></div><br><button class=pri data-x=li>Log in</button> <button data-x=su>Sign up</button>`);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 /* ---------- app ---------- */
-const NAV=[['dash','Dashboard'],['add','Add Trade'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['psy','Psychology'],['strat','Strategy Library'],['plan','Trading Plan'],['les','Lessons'],['set','Settings']];
+const NAV=[['dash','Dashboard'],['add','Add Trade'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['strat','Strategy Library'],['les','Lessons'],['set','Settings']];
 $('#nav').innerHTML='<div class=lg>📈 TradeJournal</div>'+NAV.map(([p,l])=>`<a data-p=${p} data-go=${p}>${l}</a>`).join('')+'<a data-x=theme style="margin-top:auto">◐ Dark / Light</a>';
 function go(){const[p='dash',id]=location.hash.slice(2).split('/'),V={dash,add:()=>add(id),hist,cal,ana,psy,strat:()=>strat(id),plan,les,set,trade:()=>trade(id),edge:()=>edge(id),edgee:()=>edgee(id)};document.documentElement.dataset.t=S.set.theme;S.plans??=[];S.pre??={items:PRE0,chk:{}};
 $('#v').innerHTML=(V[p]||dash)();document.querySelectorAll('aside a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p==(p=='trade'?'hist':p=='edgee'?'edge':p)));$('#nav').classList.remove('o');scrollTo(0,0)}
@@ -255,4 +282,89 @@ else if(fm.id=='rf'){S.pre={items:o.items.split('\n').map(x=>x.trim()).filter(Bo
 else if(fm.id=='ef'){if(!o.name.trim())return alert('Plan name is required.');const L=x=>x.split('\n').map(y=>y.trim()).filter(Boolean),old=S.plans.find(x=>x.id==id)||{},q={...old,id:old.id||uid(),name:o.name.trim(),type:o.type,color:o.color,charting:L(o.charting),entry:L(o.entry),exit:L(o.exit),mgmt:o.mgmt,notes:o.notes,risk:{n:o.rn,loss:o.rl,profit:o.rp,pct:o.rr,from:o.rf,to:o.rt},imgs:[...IM],chk:{},act:old.act??!S.plans.length},i=S.plans.findIndex(x=>x.id==q.id);i<0?S.plans.push(q):S.plans[i]=q;save();location.hash='#/edge/'+q.id}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#lb').style.display='none'});
 load().then(()=>{go();cloudInit()});
-</script></body></html>
+</script><script>
+/* ===== AUTH PAGE (added) ===== */
+(()=>{
+const Q=s=>document.querySelector(s),A=Q('#auth');let mode='in',busy2=0;
+const g=k=>{try{return localStorage.getItem(k)}catch{return null}},p=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const users=()=>{try{return JSON.parse(g('tj_users')||'{}')}catch{return{}}};
+const hx=async(pw,salt)=>{const t=salt+':'+pw;if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return'x'+h};
+const cloud=()=>typeof sb!=='undefined'&&!!sb;
+const err=m=>Q('#a-err').textContent=m||'';
+function setMode(m){mode=m;const up=m=='up';err('');
+Q('#a-tin').classList.toggle('on',!up);Q('#a-tup').classList.toggle('on',up);
+Q('#a-cf').style.display=up?'':'none';Q('#a-ok').textContent=up?'Create account':'Log in';
+Q('#a-sub').textContent=up?'Create your account to start journaling.':'Welcome back. Log in to continue.';
+Q('#a-pw').autocomplete=up?'new-password':'current-password';
+Q('#a-sw').innerHTML=up?'Already have an account? <a data-a="tin">Log in</a>':'No account? <a data-a="tup">Sign up</a>'}
+function showAuth(){A.style.display='grid';Q('#a-pw').value='';Q('#a-pw2').value='';err('');setMode('in');
+Q('#a-nt').textContent=cloud()?'':'Accounts are stored in this browser only (cloud sync is not set up).';
+const o=Q('#nav [data-a=out]');if(o)o.remove()}
+function enter(id){A.style.display='none';const n=Q('#nav');if(n&&!n.querySelector('[data-a=out]')){const a=document.createElement('a');a.dataset.a='out';a.textContent='⎋ Log out'+(id?' ('+(id.length>18?id.slice(0,17)+'…':id)+')':'');a.title=id||'';n.appendChild(a)}}
+async function submit(){if(busy2)return;const id=Q('#a-id').value.trim(),pw=Q('#a-pw').value,up=mode=='up';err('');
+if(!id||!pw)return err('Please enter your login ID and password.');
+if(up){if(pw.length<6)return err('Password must be at least 6 characters.');if(pw!==Q('#a-pw2').value)return err('Passwords do not match.')}
+busy2=1;const ok=Q('#a-ok'),lab=ok.textContent;ok.textContent='Please wait…';
+try{
+if(cloud()){if(!/^\S+@\S+\.\S+$/.test(id))throw new Error('Please enter a valid email address.');
+if(up){const{data,error}=await sb.auth.signUp({email:id,password:pw});if(error)throw error;
+if(!data.session){setMode('in');err('');alert('Check your email to confirm your account, then log in.');return}
+user=data.user}
+else{const{error}=await sb.auth.signInWithPassword({email:id,password:pw});if(error)throw error;user=(await sb.auth.getUser()).data.user}
+enter(id);sync()}
+else{const k=id.toLowerCase(),U=users();
+if(up){if(U[k])throw new Error('This ID is already registered. Please log in.');const salt=Math.random().toString(36).slice(2);U[k]={salt,hash:await hx(pw,salt),id};p('tj_users',JSON.stringify(U))}
+else{const r=U[k];if(!r||r.hash!==await hx(pw,r.salt))throw new Error('Wrong login ID or password.')}
+p('tj_sess',k);enter(id)}
+}catch(e){err(e.message||String(e))}finally{busy2=0;ok.textContent=lab}}
+async function logout(){if(cloud()){try{await sb.auth.signOut()}catch{}user=null}p('tj_sess',null);showAuth()}
+A.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(!x)return;const a=x.dataset.a;
+if(a=='tin')setMode('in');else if(a=='tup')setMode('up');else if(a=='ok')submit();
+else if(a=='eye'){const i=Q('#a-pw');i.type=i.type=='password'?'text':'password';x.textContent=i.type=='password'?'Show':'Hide'}});
+A.addEventListener('keydown',e=>{if(e.key=='Enter')submit()});
+document.addEventListener('click',e=>{const x=e.target.closest('#nav [data-a=out]');if(x)return logout();
+if(e.target.closest('[data-x=lo]'))setTimeout(()=>{p('tj_sess',null);showAuth()},300)});
+(async()=>{for(let i=0;i<60&&!(window.supabase&&typeof SB_URL!=='undefined'&&SB_URL?cloud():i>5);i++)await new Promise(r=>setTimeout(r,50));
+showAuth();
+if(cloud()){try{const s=(await sb.auth.getSession()).data.session;if(s)enter(s.user.email)}catch{}}
+else{const k=g('tj_sess'),r=k&&users()[k];if(r)enter(r.id||k)}})();
+})();
+</script>
+<script>
+/* ===== PLAN ALERTS ON DASHBOARD (added) ===== */
+(()=>{
+const st0=document.createElement('style');st0.textContent='.pal{border-left:4px solid var(--g)}.pal.bad{border-left-color:var(--r)}.pal.warn{border-left-color:#eab308}.pal ul{margin:0;padding:0;list-style:none}.pal li{padding:8px 10px;border-radius:8px;margin-bottom:6px;background:var(--i);display:flex;gap:8px;align-items:flex-start}.pal li.bad{background:#ef444422}.pal li.warn{background:#eab30822}.pal li small{color:var(--m);display:block}';document.head.appendChild(st0);
+const num=v=>{const m=String(v??'').match(/(\d+(?:[.,]\d+)?)\s*(%)?/);return m?{v:+m[1].replace(',','.'),p:!!m[2]}:null};
+const bal=()=>+S.set.bal||0;
+const cnt=v=>{const n=num(v);return n&&!n.p&&n.v>0?Math.floor(n.v):null};
+const amtT=v=>{const n=num(v);if(!n||!n.v)return null;return n.p?(bal()?bal()*n.v/100:null):n.v};
+const rl=(v,fp)=>{const n=num(v);if(!n||!n.v)return null;return(fp||n.p)?{pct:n.v}:{amt:n.v}};
+function limits(){const L=[],ap=S.plans.find(x=>x.act),R=ap?.risk||{};
+if(ap)L.push({src:'Edge plan "'+ap.name+'"',n:cnt(R.n),loss:+R.loss>0?+R.loss:null,profit:+R.profit>0?+R.profit:null,rp:rl(R.pct,1),from:R.from,to:R.to});
+const P=S.plan||{};L.push({src:'Trading Plan',n:cnt(P.rn),loss:amtT(P.rd),wloss:amtT(P.rw),cons:cnt(P.rc),rp:rl(P.rt)});
+return L.filter(l=>Object.keys(l).some(k=>k!='src'&&l[k]))}
+const lcl=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const sum=a=>a.reduce((s,t)=>s+(+t.pl||0),0);
+function alerts(){const A=[],add=(lv,t,d)=>A.push({lv,t,d}),td=today(),T=S.trades.filter(t=>t.date==td),
+d0=new Date(td+'T00:00');d0.setDate(d0.getDate()-(d0.getDay()+6)%7);const ws=lcl(d0),W=S.trades.filter(t=>t.date>=ws&&t.date<=td),L=limits();
+let cl=0;const srt=sorted(S.trades).filter(t=>t.res!='BE');for(let i=srt.length-1;i>=0&&srt[i].res=='Loss';i--)cl++;
+L.forEach(l=>{const w=l.src;
+if(l.n){if(T.length>l.n)add('bad','Overtrading: '+T.length+' trades today (max '+l.n+')',w);else if(T.length==l.n)add('warn','Daily trade limit reached ('+l.n+'). Stop trading for today.',w)}
+const dl=-sum(T);if(l.loss&&dl>0){if(dl>l.loss)add('bad','Daily loss limit exceeded: '+money(-dl)+' (max '+money(-l.loss)+')',w);else if(dl>=l.loss*.8)add('warn','Close to daily loss limit: '+money(-dl)+' of '+money(-l.loss),w)}
+if(l.profit&&sum(T)>=l.profit)add('warn','Daily profit target reached ('+money(sum(T))+'). Consider stopping.',w);
+const wl=-sum(W);if(l.wloss&&wl>0){if(wl>l.wloss)add('bad','Weekly loss limit exceeded: '+money(-wl)+' (max '+money(-l.wloss)+')',w);else if(wl>=l.wloss*.8)add('warn','Close to weekly loss limit: '+money(-wl)+' of '+money(-l.wloss),w)}
+if(l.cons&&cl>=l.cons){if(cl>l.cons)add('bad','Max consecutive losses exceeded: '+cl+' in a row (max '+l.cons+')',w);else add('warn','Max consecutive losses reached: '+cl+' in a row. Take a break.',w)}
+if(l.rp){const v=T.filter(t=>{const rp=+t.rpct>0?+t.rpct:(bal()&&+t.risk?t.risk/bal()*100:0);return l.rp.pct?rp>l.rp.pct:+t.risk>l.rp.amt});
+if(v.length)add('bad','Risk per trade exceeded on '+v.length+' trade(s): '+v.map(t=>esc(t.asset)).join(', ')+' (max '+(l.rp.pct?l.rp.pct+'%':money(l.rp.amt))+')',w)}
+if(l.from){const a=l.from,b=l.to||'23:59',v=T.filter(t=>t.time&&(a<=b?(t.time<a||t.time>b):(t.time<a&&t.time>b)));
+if(v.length)add('warn',v.length+' trade(s) outside your trading window '+a+' – '+b+': '+v.map(t=>esc(t.asset)).join(', '),w)}});
+const ov=T.filter(t=>t.over);if(ov.length)add('bad','Overtrading flagged on '+ov.length+' trade(s) today','Psychology flags');
+const fl=FL.filter(([x])=>x!='over').map(([x,n])=>[n,T.filter(t=>t[x]).length]).filter(a=>a[1]);if(fl.length)add('warn','Rule-break flags today: '+fl.map(a=>a[0]+' ×'+a[1]).join(', '),'Psychology flags');
+const sk=T.filter(t=>t.pm&&t.pm.length);if(sk.length)add('warn','Skipped plan checklist rules on '+sk.length+' trade(s) today','Plan checklist');
+const bad=A.some(a=>a.lv=='bad');
+if(!A.length)return L.length?'<div class="card pal"><h3>✔ Plan alerts</h3><p class=m style="margin:0">You are within your trading plan limits today.</p></div>':'<div class="card pal"><h3>Plan alerts</h3><p class=m style="margin:0">Set limits in <a data-go=edge style="color:var(--g);cursor:pointer">Edge → Risk controls</a> or the <a data-go=plan style="color:var(--g);cursor:pointer">Trading Plan</a> page to get alerts here.</p></div>';
+return'<div class="card pal '+(bad?'bad':'warn')+'"><h3>'+(bad?'🚨':'⚠')+' Plan alerts · today</h3><ul>'+A.sort((x,y)=>(y.lv=='bad')-(x.lv=='bad')).map(a=>'<li class="'+a.lv+'"><span>'+(a.lv=='bad'?'🔴':'🟡')+'</span><div><b>'+a.t+'</b><small>'+esc(a.d)+'</small></div></li>').join('')+'</ul></div>'}
+const od=dash;dash=function(){let h=od();try{const a=alerts(),i=h.indexOf('<div class=grid>');if(a&&i>=0)h=h.slice(0,i)+a+h.slice(i)}catch(e){console.error(e)}return h};
+})();
+</script>
+</body></html>
