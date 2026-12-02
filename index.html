@@ -57,13 +57,8 @@ table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--m);text-
 #auth .err{color:var(--r);font-size:13px;min-height:18px;margin:2px 0 6px}
 #auth .sw2{text-align:center;color:var(--m);margin-top:14px;font-size:13px}#auth .sw2 a{color:var(--g);cursor:pointer;font-weight:600}
 #auth .nt{text-align:center;color:var(--m);font-size:11px;margin-top:10px}
-
-.bt-files{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.bt-file{background:var(--i);border:1px solid var(--b);border-radius:8px;padding:9px 12px;max-width:100%;overflow-wrap:anywhere}
-.bt-file small{display:block;color:var(--m)}
-.bt-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 </style></head><body>
-<aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="fi" type="file" accept="image/*" multiple hidden><input id="btfi" type="file" multiple hidden>
+<aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="fi" type="file" accept="image/*" multiple hidden>
 <div id="auth"><div class="box">
 <div class="brand">📈 TradeJournal</div><div class="sub" id="a-sub">Welcome back. Log in to continue.</div>
 <div class="tabs"><button data-a="tin" id="a-tin" class="on">Log in</button><button data-a="tup" id="a-tup">Sign up</button></div>
@@ -86,7 +81,7 @@ const saveLocal=()=>dbp.then(db=>{const tx=db.transaction('s','readwrite');tx.ob
 let sb,user,SM='',T,busy;const save=()=>{saveLocal();clearTimeout(T);T=setTimeout(sync,2500)};
 async function load(){let v,m;try{const db=await dbp;v=await new Promise(r=>{const q=db.transaction('s').objectStore('s').get('S');q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch{}
 if(!v)try{v=JSON.parse(localStorage.tj);m=1}catch{}
-S=v||{};S.trades??=[];S.strats??=[];S.plan??={};S.les??=[];S.backtests??=[];S.set??={theme:'dark',cur:'$',bal:''};navigator.storage?.persist?.();if(m)save()}
+S=v||{};S.trades??=[];S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};navigator.storage?.persist?.();if(m)save()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f=(n,d=2)=>isFinite(n)?(+n).toFixed(d):'0',money=n=>(n<0?'-':'')+S.set.cur+Math.abs(n).toFixed(2),cls=n=>n>0?'g':n<0?'r':'',pfv=n=>n===Infinity?'∞':f(n);
@@ -232,63 +227,12 @@ S.meta[r.id]={h:d?h(r.kind=='p'?pObj():d):'',u:r.u,d:d?0:1};ch=1}
 saveLocal();msg('Synced '+new Date().toLocaleTimeString());if(ch&&!$('#tf,#sf,#lf'))go()}catch(e){msg('Sync error: '+(e.message||e))}busy=0}
 const cloud=()=>card('Cloud sync (phone + PC)',!SB_URL?'<p class=m>Not set up. Paste your Supabase URL and key at the top of index.html.</p>':user?`<p>Signed in as <b>${esc(user.email)}</b> · <span class=m id=sm>${esc(SM)}</span></p><button class=pri data-x=sync>Sync now</button> <button data-x=lo>Log out</button>`:`<div class=grid><input id=em type=email placeholder=Email><input id=pw type=password placeholder="Password (min 6 characters)"></div><br><button class=pri data-x=li>Log in</button> <button data-x=su>Sign up</button>`);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-
-/* ---------- backtesting journal ---------- */
-let BTFILES=[];
-const btNum=(v)=>Number.isFinite(+v)?+v:0;
-const btEscFiles=a=>(a||[]).map((x,i)=>`<div class="bt-file"><b>${esc(x.name)}</b><small>${esc(x.type||'File')} · ${Math.max(1,Math.round((x.size||0)/1024))} KB</small><a href="${x.data}" download="${esc(x.name)}">Download</a> <a class=dng data-btx=rmfile data-i="${i}">Remove</a></div>`).join('');
-function btStat(a){
- const n=a.reduce((v,x)=>v+btNum(x.total),0),w=a.reduce((v,x)=>v+btNum(x.wins),0),
- sl=a.reduce((v,x)=>v+btNum(x.stoploss),0),be=a.reduce((v,x)=>v+btNum(x.breakeven),0),
- avg=(key)=>a.length?a.reduce((v,x)=>v+btNum(x[key]),0)/a.length:0,
- wr=n?w/n*100:0;
- return {records:a.length,total:n,wins:w,stoploss:sl,be,wr,rr:a.reduce((v,x)=>v+btNum(x.totalRR),0),target:avg('avgTarget'),avgWinRate:avg('avgWinRate')};
-}
-function btCards(a){
- const z=btStat(a);
- return `<div class=grid>${k('Total tests',z.total)}${k('Win rate',f(z.wr,1)+'%')}${k('Win',z.wins,'g')}${k('Stoploss',z.stoploss,'r')}${k('Breakeven',z.be)}${k('Total RR',f(z.rr))}${k('Average target',f(z.target))}${k('Average win rate',f(z.avgWinRate,1)+'%')}</div>`;
-}
-function btTable(a){
- if(!a.length)return '<p class=m>No backtesting records yet.</p>';
- return tbl(['Date','Asset','Edge / Trading plan','Total tests','Win rate','Win','Stoploss','Breakeven','Total RR','Avg target','Avg win rate','Files'],a.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')).map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.asset)}</b></td><td>${esc(x.edge)}</td><td>${btNum(x.total)}</td><td>${f(x.winRate,1)}%</td><td class=g>${btNum(x.wins)}</td><td class=r>${btNum(x.stoploss)}</td><td>${btNum(x.breakeven)}</td><td>${f(x.totalRR)}</td><td>${f(x.avgTarget)}</td><td>${f(x.avgWinRate,1)}%</td><td>${(x.files||[]).length}</td><td><button data-btx=edit data-id="${x.id}">Edit</button> <button class=dng data-btx=del data-id="${x.id}">Delete</button></td></tr>`));
-}
-function backtest(){
- S.backtests??=[];
- const assets=[...new Set(S.backtests.map(x=>x.asset).filter(Boolean))],edges=[...new Set([...S.plans.map(x=>x.name),...S.backtests.map(x=>x.edge)].filter(Boolean))];
- const a=S.backtests;
- return head('Backtesting','Record test results and compare performance by asset and trading edge','<button class=pri data-btx=new>+ Add backtest</button>')+
- (a.length?btCards(a):card('Start your backtesting journal','<p class=m>Save backtesting summaries by asset and Edge / Trading plan. No entry or exit price fields are included.</p>'))+
- `<div class=bt-compare>`+
- card('Compare by asset',assets.length?assets.map(v=>{const z=btStat(a.filter(x=>x.asset==v));return `<div class=sp><b>${esc(v)}</b><div class=m>${z.total} tests · ${f(z.wr,1)}% win rate · ${z.wins} wins · ${z.stoploss} stoploss · ${z.be} breakeven · ${f(z.rr)} total RR</div></div>`}).join(''):'<p class=m>No asset data yet.</p>')+
- card('Compare by edge (trading plan)',edges.length?edges.map(v=>{const z=btStat(a.filter(x=>x.edge==v));return `<div class=sp><b>${esc(v)}</b><div class=m>${z.total} tests · ${f(z.wr,1)}% win rate · ${z.wins} wins · ${z.stoploss} stoploss · ${z.be} breakeven · ${f(z.rr)} total RR</div></div>`}).join(''):'<p class=m>No edge data yet.</p>')+
- `</div>`+card('Backtesting records',btTable(a));
-}
-function btForm(id){
- S.backtests??=[];
- const old=S.backtests.find(x=>x.id==id)||{date:today(),asset:'',edge:'',total:0,winRate:0,wins:0,stoploss:0,breakeven:0,totalRR:0,avgTarget:0,avgWinRate:0,notes:'',files:[]};
- BTFILES=(old.files||[]).map(x=>({...x}));
- const edgeOpts=[...new Set([...S.plans.map(x=>x.name),...S.backtests.map(x=>x.edge).filter(Boolean)])];
- const F=(key,label,type='number',step='step=any')=>field(key,label,type,old[key],type=='sel'?edgeOpts:step);
- return head(id?'Edit backtesting record':'New backtesting record','Record your testing summary — no entry or exit prices')+
- `<form id=btf data-id="${id||''}">`+
- card('Test details',`<div class=grid>${F('date','Date','date','required')}${F('asset','Asset / pair','text','required placeholder="XAUUSD"')}${field('edge','Edge / Trading plan','sel',old.edge,['',...edgeOpts])}</div>`)+
- card('Backtesting results',`<div class=grid>${F('total','Total tests')}${F('winRate','Win rate (%)')}${F('wins','Win')}${F('stoploss','Stoploss')}${F('breakeven','Breakeven')}${F('totalRR','Total RR')}${F('avgTarget','Average target')}${F('avgWinRate','Average win rate (%)')}</div>`)+
- card('Notes',field('notes','Backtesting notes','area',old.notes))+
- card('Upload files',`<p class=m>Attach screenshots, spreadsheets, PDFs or other files related to this backtest.</p><button type=button data-btx=choosefiles>＋ Upload files</button><div id=btfiles class=bt-files>${btEscFiles(BTFILES)}</div>`)+
- `<button class=pri>Save backtesting</button> <button type=button data-go=backtest>Cancel</button></form>`;
-}
-async function btAddFiles(list){
- for(const file of list){const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});BTFILES.push({name:file.name,type:file.type,size:file.size,data})}
- const el=$('#btfiles');if(el)el.innerHTML=btEscFiles(BTFILES);
-}
-
 /* ---------- app ---------- */
-const NAV=[['dash','Dashboard'],['add','Add Trade'],['backtest','Backtesting'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['strat','Strategy Library'],['les','Lessons'],['set','Settings']];
+const NAV=[['dash','Dashboard'],['add','Add Trade'],['edge','Edge'],['hist','Trade History'],['cal','Calendar'],['ana','Analytics'],['strat','Strategy Library'],['les','Lessons'],['set','Settings']];
 $('#nav').innerHTML='<div class=lg>📈 TradeJournal</div>'+NAV.map(([p,l])=>`<a data-p=${p} data-go=${p}>${l}</a>`).join('')+'<a data-x=theme style="margin-top:auto">◐ Dark / Light</a>';
-function go(){const[p='dash',id]=location.hash.slice(2).split('/'),V={dash,add:()=>add(id),backtest:()=>id?btForm(id=='new'?'':id):backtest(), hist,cal,ana,psy,strat:()=>strat(id),plan,les,set,trade:()=>trade(id),edge:()=>edge(id),edgee:()=>edgee(id)};document.documentElement.dataset.t=S.set.theme;S.plans??=[];S.pre??={items:PRE0,chk:{}};
+function go(){const[p='dash',id]=location.hash.slice(2).split('/'),V={dash,add:()=>add(id),hist,cal,ana,psy,strat:()=>strat(id),plan,les,set,trade:()=>trade(id),edge:()=>edge(id),edgee:()=>edgee(id)};document.documentElement.dataset.t=S.set.theme;S.plans??=[];S.pre??={items:PRE0,chk:{}};
 $('#v').innerHTML=(V[p]||dash)();document.querySelectorAll('aside a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p==(p=='trade'?'hist':p=='edgee'?'edge':p)));$('#nav').classList.remove('o');scrollTo(0,0)}
 addEventListener('hashchange',go);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-btx]');if(b){const d=b.dataset;if(d.btx=='new'){location.hash='#/backtest/new';return}if(d.btx=='choosefiles'){$('#btfi').click();return}if(d.btx=='rmfile'){BTFILES.splice(+d.i,1);$('#btfiles').innerHTML=btEscFiles(BTFILES);return}if(d.btx=='edit'){location.hash='#/backtest/'+d.id;return}if(d.btx=='del'){if(confirm('Delete this backtesting record?')){S.backtests=S.backtests.filter(x=>x.id!=d.id);save();go()}return}}});
 document.addEventListener('click',e=>{if(e.target.closest('#dz'))return $('#fi').click();if(e.target.matches('img.th')){$('#lb img').src=e.target.src;$('#lb').style.display='grid';return}
 const x=e.target.closest('[data-x],[data-go]');if(!x)return;const d=x.dataset;if(d.go){location.hash='#/'+d.go;return}
 const del=(m,fn)=>{if(confirm(m)){fn();save();go()}};
@@ -320,14 +264,13 @@ if(t.dataset.h!=null){H[t.dataset.h]=t.value;$('#tb').innerHTML=ttable(hfil(),1)
 if(t.dataset.s){S.set[t.dataset.s]=t.value;save();if(t.dataset.s=='theme')go()}});
 document.addEventListener('paste',e=>{if(!$('#dz'))return;const fs=[...e.clipboardData.files].filter(x=>x.type.startsWith('image/'));if(fs.length){e.preventDefault();addFiles(fs)}});
 document.addEventListener('change',async e=>{if(e.target.name=='planId'){const q=S.plans.find(x=>x.id==e.target.value);$('#pcl').innerHTML=q?PS(q,q.chk||{}):''}
-if(e.target.dataset.c!=null)IM[+e.target.dataset.c].cat=e.target.value;if(e.target.id=='fi'){await addFiles(e.target.files);e.target.value=''}if(e.target.id=='btfi'){await btAddFiles(e.target.files);e.target.value=''}
-if(e.target.id=='imp'){try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;S.strats??=[];S.plan??={};S.les??=[];S.backtests??=[];S.set??={theme:'dark',cur:'$',bal:''};save();go()}catch{alert('Invalid backup file')}}});
+if(e.target.dataset.c!=null)IM[+e.target.dataset.c].cat=e.target.value;if(e.target.id=='fi'){await addFiles(e.target.files);e.target.value=''}
+if(e.target.id=='imp'){try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;S.strats??=[];S.plan??={};S.les??=[];S.set??={theme:'dark',cur:'$',bal:''};save();go()}catch{alert('Invalid backup file')}}});
 document.addEventListener('dragover',e=>{if(e.target.closest('#dz')){e.preventDefault();$('#dz').classList.add('ov')}});
 document.addEventListener('dragleave',e=>{if(e.target.closest('#dz'))$('#dz').classList.remove('ov')});
 document.addEventListener('drop',e=>{if(e.target.closest('#dz')){e.preventDefault();$('#dz').classList.remove('ov');addFiles(e.dataTransfer.files)}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,o=rd(fm),id=fm.dataset.id;
-if(fm.id=='btf'){if(!o.date||!o.asset.trim())return alert('Please fill date and asset.');const rec={...(S.backtests.find(x=>x.id==id)||{id:uid()}),...o,asset:o.asset.trim().toUpperCase(),edge:(o.edge||'').trim(),files:[...BTFILES]};S.backtests??=[];S.backtests=S.backtests.filter(x=>x.id!=rec.id).concat(rec);save();location.hash='#/backtest'}
- if(fm.id=='tf'){if(!o.date||!o.asset.trim()||!(+o.entry)||!(+o.exit)||!(+o.size)||!(+o.sl))return alert('Please fill date, asset, entry, exit, position size and stop loss.');
+if(fm.id=='tf'){if(!o.date||!o.asset.trim()||!(+o.entry)||!(+o.exit)||!(+o.size)||!(+o.sl))return alert('Please fill date, asset, entry, exit, position size and stop loss.');
 const pl=S.plans.find(x=>x.id==o.planId),pcs={};Object.keys(o).filter(k=>k.startsWith('pc_')).forEach(k=>{pcs[k.slice(3)]=o[k];delete o[k]});
 let pt=0,pc=0,pm=[];if(pl)[['c',pl.charting],['e',pl.entry],['x',pl.exit]].forEach(([k,a])=>(a||[]).forEach((x,i)=>{pt++;pcs[k+i]?pc++:pm.push(x)}));
 o.mistakes=(o.mistakes||'').split('\n').filter(l=>!l.startsWith('Skipped rule:')).concat(pm.map(x=>'Skipped rule: '+x)).join('\n').trim();
