@@ -42,34 +42,8 @@ table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--m);text-
 .edp .two{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
 @media(max-width:1100px){.edp .two{grid-template-columns:1fr}}
 
-/* ===== AUTH PAGE (added) ===== */
-#auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
-#auth .box{width:100%;max-width:400px;background:var(--c);border:1px solid var(--b);border-radius:16px;padding:28px 24px}
-#auth .brand{font-weight:700;font-size:20px;text-align:center;margin-bottom:4px}
-#auth .sub{text-align:center;color:var(--m);margin-bottom:18px}
-#auth .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--i);padding:4px;border-radius:10px;margin-bottom:16px}
-#auth .tabs button{width:100%;border:0;background:transparent;color:var(--m);font-weight:600}
-#auth .tabs button.on{background:var(--c);color:var(--g);box-shadow:0 1px 3px #0002}
-#auth label.f{margin-bottom:12px}
-#auth .pw{position:relative}#auth .pw input{padding-right:56px}
-#auth .pw button{position:absolute;right:4px;top:4px;bottom:4px;padding:0 10px;border:0;background:transparent;color:var(--m);font-size:12px}
-#auth .go{width:100%;padding:11px;margin-top:4px}
-#auth .err{color:var(--r);font-size:13px;min-height:18px;margin:2px 0 6px}
-#auth .sw2{text-align:center;color:var(--m);margin-top:14px;font-size:13px}#auth .sw2 a{color:var(--g);cursor:pointer;font-weight:600}
-#auth .nt{text-align:center;color:var(--m);font-size:11px;margin-top:10px}
 </style></head><body>
 <aside id="nav"></aside><main><button id="mb" data-x="menu">☰ Menu</button><div id="v"></div></main><div id="lb" data-x="lb"><img><b style="position:fixed;top:12px;right:22px;color:#fff;font-size:30px;cursor:pointer;text-shadow:0 0 6px #000">✕</b></div><input id="imp" type="file" accept=".json" hidden><input id="fi" type="file" accept="image/*" multiple hidden>
-<div id="auth"><div class="box">
-<div class="brand">📈 TradeJournal</div><div class="sub" id="a-sub">Welcome back. Log in to continue.</div>
-<div class="tabs"><button data-a="tin" id="a-tin" class="on">Log in</button><button data-a="tup" id="a-tup">Sign up</button></div>
-<label class="f"><span id="a-idl">Login ID / Email</span><input id="a-id" autocomplete="username" placeholder="you@example.com"></label>
-<label class="f"><span>Password</span><div class="pw"><input id="a-pw" type="password" autocomplete="current-password" placeholder="Password"><button type="button" data-a="eye">Show</button></div></label>
-<label class="f" id="a-cf" style="display:none"><span>Confirm password</span><input id="a-pw2" type="password" autocomplete="new-password" placeholder="Repeat password"></label>
-<div class="err" id="a-err"></div>
-<button class="pri go" data-a="ok" id="a-ok">Log in</button>
-<div class="sw2" id="a-sw">No account? <a data-a="tup">Sign up</a></div>
-<div class="nt" id="a-nt"></div>
-</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ===== CLOUD SYNC: paste your Supabase values between the quotes (leave empty to use this browser only) =====
@@ -143,7 +117,7 @@ return head(id?'Edit trade':'Add trade','Record details, plan and psychology')+`
 card('Basic information',`<div class=grid>${F('date','Date','date','required')}${F('time','Time','time')}${F('asset','Asset / pair','text','required placeholder="XAUUSD"')}${F('market','Market','sel',MK)}${F('dir','Direction','sel',['Long','Short'])}${F('strat','Setup / strategy','text','list=sl')}<datalist id=sl>${S.strats.map(s=>`<option>${esc(s.name)}`).join('')}</datalist>${F('tf','Timeframe','sel',TFS)}${F('sess','Session','sel',SS)}</div>`)+
 planSel(t)+card('Execution',`<div class=grid>${N('entry','Entry price','required')}${N('exit','Exit price','required')}${N('size','Position size (lots/units)','required')}${N('mult','Contract multiplier (blank = auto)','placeholder=Auto')}${F('lev','Leverage','number')}${N('bal','Account balance')}</div>`)+
 card('Risk management',`<div class=grid>${N('sl','Stop loss','required')}${N('tp','Take profit / target')}</div><div id=lc style="margin-top:12px">${lcH(t)}</div>`)+
-card('Trade plan',`<div class="grid g2">${TXT.map(([a,b])=>F(a,b,'area')).join('')}</div>`)+
+
 card('Trade result',`<div class="grid g2">${F('followed','Did I follow my plan?','sel',['Yes','No'])}${F('exitReason','Actual exit reason')}${F('mistakes','Mistakes made','area')}${F('lessons','Lessons learned','area')}${F('good','What I did well (good things)','area')}</div>`)+
 card('Trading psychology',`<div class="grid g2">${F('eb','Emotion before')}${F('ed','Emotion during')}${F('ea','Emotion after')}${F('pnotes','Psychology notes','area')}</div><div class=grid style="margin:12px 0">${F('conf','Confidence','range')}${F('fear','Fear','range')}${F('greed','Greed','range')}${F('disc','Discipline','range')}</div><div class=grid>${FL.map(([a,b])=>F(a,b,'chk')).join('')}</div>`)+
 uploader('Chart screenshots')+`<button class=pri>Save trade</button> <button type=button data-go=hist>Cancel</button></form>`}
@@ -273,8 +247,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,o=rd
 if(fm.id=='tf'){if(!o.date||!o.asset.trim()||!(+o.entry)||!(+o.exit)||!(+o.size)||!(+o.sl))return alert('Please fill date, asset, entry, exit, position size and stop loss.');
 const pl=S.plans.find(x=>x.id==o.planId),pcs={};Object.keys(o).filter(k=>k.startsWith('pc_')).forEach(k=>{pcs[k.slice(3)]=o[k];delete o[k]});
 let pt=0,pc=0,pm=[];if(pl)[['c',pl.charting],['e',pl.entry],['x',pl.exit]].forEach(([k,a])=>(a||[]).forEach((x,i)=>{pt++;pcs[k+i]?pc++:pm.push(x)}));
-o.mistakes=(o.mistakes||'').split('\n').filter(l=>!l.startsWith('Skipped rule:')).concat(pm.map(x=>'Skipped rule: '+x)).join('\n').trim();
-const t={...(S.trades.find(x=>x.id==id)||{id:uid()}),...o,asset:o.asset.trim().toUpperCase(),strat:o.strat.trim(),...calc(o),pcs,pc,pt,pm,pn:pl?pl.name:'',imgs:[...IM]};S.trades=S.trades.filter(x=>x.id!=t.id).concat(t);if(pl&&!id)pl.chk={};save();location.hash='#/trade/'+t.id}
+if('planId' in o)o.mistakes=(o.mistakes||'').split('\n').filter(l=>!l.startsWith('Skipped rule:')).concat(pm.map(x=>'Skipped rule: '+x)).join('\n').trim();
+const t={...(S.trades.find(x=>x.id==id)||{id:uid()}),...o,asset:o.asset.trim().toUpperCase(),strat:o.strat.trim(),...calc(o),...('planId' in o?{pcs,pc,pt,pm,pn:pl?pl.name:''}:{}),imgs:[...IM]};S.trades=S.trades.filter(x=>x.id!=t.id).concat(t);if(pl&&!id)pl.chk={};save();location.hash='#/trade/'+t.id}
 else if(fm.id=='sf'){if(!o.name.trim())return alert('Strategy name is required.');const s={...(S.strats.find(x=>x.id==id)||{id:uid()}),...o,imgs:[...IM]};S.strats=S.strats.filter(x=>x.id!=s.id).concat(s);save();location.hash='#/strat'}
 else if(fm.id=='pf'){S.plan=o;save();alert('Plan saved ✔')}
 else if(fm.id=='lf'){S.les.push({id:uid(),date:today(),...o});save();go()}
@@ -283,54 +257,6 @@ else if(fm.id=='ef'){if(!o.name.trim())return alert('Plan name is required.');co
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#lb').style.display='none'});
 load().then(()=>{go();cloudInit()});
 </script><script>
-/* ===== AUTH PAGE (added) ===== */
-(()=>{
-const Q=s=>document.querySelector(s),A=Q('#auth');let mode='in',busy2=0;
-const g=k=>{try{return localStorage.getItem(k)}catch{return null}},p=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
-const users=()=>{try{return JSON.parse(g('tj_users')||'{}')}catch{return{}}};
-const hx=async(pw,salt)=>{const t=salt+':'+pw;if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return'x'+h};
-const cloud=()=>typeof sb!=='undefined'&&!!sb;
-const err=m=>Q('#a-err').textContent=m||'';
-function setMode(m){mode=m;const up=m=='up';err('');
-Q('#a-tin').classList.toggle('on',!up);Q('#a-tup').classList.toggle('on',up);
-Q('#a-cf').style.display=up?'':'none';Q('#a-ok').textContent=up?'Create account':'Log in';
-Q('#a-sub').textContent=up?'Create your account to start journaling.':'Welcome back. Log in to continue.';
-Q('#a-pw').autocomplete=up?'new-password':'current-password';
-Q('#a-sw').innerHTML=up?'Already have an account? <a data-a="tin">Log in</a>':'No account? <a data-a="tup">Sign up</a>'}
-function showAuth(){A.style.display='grid';Q('#a-pw').value='';Q('#a-pw2').value='';err('');setMode('in');
-Q('#a-nt').textContent=cloud()?'':'Accounts are stored in this browser only (cloud sync is not set up).';
-const o=Q('#nav [data-a=out]');if(o)o.remove()}
-function enter(id){A.style.display='none';const n=Q('#nav');if(n&&!n.querySelector('[data-a=out]')){const a=document.createElement('a');a.dataset.a='out';a.textContent='⎋ Log out'+(id?' ('+(id.length>18?id.slice(0,17)+'…':id)+')':'');a.title=id||'';n.appendChild(a)}}
-async function submit(){if(busy2)return;const id=Q('#a-id').value.trim(),pw=Q('#a-pw').value,up=mode=='up';err('');
-if(!id||!pw)return err('Please enter your login ID and password.');
-if(up){if(pw.length<6)return err('Password must be at least 6 characters.');if(pw!==Q('#a-pw2').value)return err('Passwords do not match.')}
-busy2=1;const ok=Q('#a-ok'),lab=ok.textContent;ok.textContent='Please wait…';
-try{
-if(cloud()){if(!/^\S+@\S+\.\S+$/.test(id))throw new Error('Please enter a valid email address.');
-if(up){const{data,error}=await sb.auth.signUp({email:id,password:pw});if(error)throw error;
-if(!data.session){setMode('in');err('');alert('Check your email to confirm your account, then log in.');return}
-user=data.user}
-else{const{error}=await sb.auth.signInWithPassword({email:id,password:pw});if(error)throw error;user=(await sb.auth.getUser()).data.user}
-enter(id);sync()}
-else{const k=id.toLowerCase(),U=users();
-if(up){if(U[k])throw new Error('This ID is already registered. Please log in.');const salt=Math.random().toString(36).slice(2);U[k]={salt,hash:await hx(pw,salt),id};p('tj_users',JSON.stringify(U))}
-else{const r=U[k];if(!r||r.hash!==await hx(pw,r.salt))throw new Error('Wrong login ID or password.')}
-p('tj_sess',k);enter(id)}
-}catch(e){err(e.message||String(e))}finally{busy2=0;ok.textContent=lab}}
-async function logout(){if(cloud()){try{await sb.auth.signOut()}catch{}user=null}p('tj_sess',null);showAuth()}
-A.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(!x)return;const a=x.dataset.a;
-if(a=='tin')setMode('in');else if(a=='tup')setMode('up');else if(a=='ok')submit();
-else if(a=='eye'){const i=Q('#a-pw');i.type=i.type=='password'?'text':'password';x.textContent=i.type=='password'?'Show':'Hide'}});
-A.addEventListener('keydown',e=>{if(e.key=='Enter')submit()});
-document.addEventListener('click',e=>{const x=e.target.closest('#nav [data-a=out]');if(x)return logout();
-if(e.target.closest('[data-x=lo]'))setTimeout(()=>{p('tj_sess',null);showAuth()},300)});
-(async()=>{for(let i=0;i<60&&!(window.supabase&&typeof SB_URL!=='undefined'&&SB_URL?cloud():i>5);i++)await new Promise(r=>setTimeout(r,50));
-showAuth();
-if(cloud()){try{const s=(await sb.auth.getSession()).data.session;if(s)enter(s.user.email)}catch{}}
-else{const k=g('tj_sess'),r=k&&users()[k];if(r)enter(r.id||k)}})();
-})();
-</script>
-<script>
 /* ===== PLAN ALERTS ON DASHBOARD (added) ===== */
 (()=>{
 const st0=document.createElement('style');st0.textContent='.pal{border-left:4px solid var(--g)}.pal.bad{border-left-color:var(--r)}.pal.warn{border-left-color:#eab308}.pal ul{margin:0;padding:0;list-style:none}.pal li{padding:8px 10px;border-radius:8px;margin-bottom:6px;background:var(--i);display:flex;gap:8px;align-items:flex-start}.pal li.bad{background:#ef444422}.pal li.warn{background:#eab30822}.pal li small{color:var(--m);display:block}';document.head.appendChild(st0);
